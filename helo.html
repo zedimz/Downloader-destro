@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Destro Downloader</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-pink: #ff00ff;
+            --neon-blue: #00ffff;
+            --neon-purple: #bc13fe;
+            --bg-dark: #0a0a0a;
+            --panel-bg: rgba(10, 10, 10, 0.98);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: var(--bg-dark);
+            color: white;
+            font-family: 'Rajdhani', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .glass {
+            background: var(--panel-bg);
+            border: 1px solid var(--neon-blue);
+            box-shadow: 0 0 20px rgba(188, 19, 254, 0.2);
+            backdrop-filter: blur(15px);
+        }
+
+        /* --- AUTH CENTERED FIX --- */
+        #auth-page {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-grow: 1;
+            padding: 20px;
+            height: 100vh; /* Full height untuk login */
+        }
+
+        .auth-card {
+            padding: 30px;
+            width: 100%;
+            max-width: 350px;
+            text-align: center;
+            border-radius: 15px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--neon-purple);
+            color: white;
+            outline: none;
+            text-align: center;
+        }
+
+        button { 
+            cursor: pointer; 
+            font-family: 'Orbitron', sans-serif; 
+            transition: 0.3s; 
+            border: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .watermark {
+            position: fixed;
+            bottom: 15px;
+            left: 15px;
+            color: var(--neon-blue);
+            font-family: 'Orbitron';
+            font-size: 0.6rem;
+            opacity: 0.7;
+            z-index: 9999;
+        }
+
+        /* --- MAIN APP LAYOUT FIX --- */
+        #main-app { 
+            display: none; 
+            width: 100%; 
+            /* Hapus flex-grow disini agar layout block bekerja normal */
+        }
+
+        nav { padding: 15px; display: flex; align-items: center; border-bottom: 1px solid var(--neon-purple); background: #000; }
+        
+        .sidebar {
+            position: fixed; top: 0; left: -300px; width: 280px; height: 100%;
+            background: #050505; border-right: 2px solid var(--neon-purple); z-index: 1000;
+            transition: 0.4s ease; padding: 25px;
+        }
+        .sidebar.active { left: 0; }
+        .sidebar-menu { list-style: none; margin-top: 30px; }
+        .sidebar-menu li {
+            padding: 15px; border-bottom: 1px solid rgba(188, 19, 254, 0.2);
+            cursor: pointer; color: var(--neon-blue); text-transform: uppercase; font-size: 0.85rem;
+        }
+
+        /* --- NEON LOADING BAR --- */
+        #loader { display: none; margin: 30px auto; width: 100%; max-width: 250px; }
+        .progress-container {
+            width: 100%; height: 15px; background: #222;
+            border: 1px solid var(--neon-purple); border-radius: 10px; overflow: hidden;
+        }
+        .progress-bar {
+            height: 100%; width: 0%; 
+            background: var(--neon-purple);
+            box-shadow: 0 0 10px var(--neon-purple);
+            transition: width 0.2s;
+        }
+
+        /* --- DASHBOARD OVERLAYS --- */
+        .overlay-card {
+            display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 90%; max-width: 450px; z-index: 2000; padding: 25px; border-radius: 10px;
+        }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.75rem; }
+        th, td { border: 1px solid #333; padding: 10px; text-align: left; }
+        
+        /* --- DOWNLOAD AREA --- */
+        .downloader-container { padding: 40px 20px; text-align: center; }
+        .btn-main {
+            width: 100%; padding: 15px; background: var(--neon-purple);
+            color: white; font-weight: bold; margin-top: 10px;
+            box-shadow: 0 0 15px rgba(188, 19, 254, 0.4);
+        }
+        .btn-action {
+            display: block; width: 100%; padding: 12px; margin: 10px 0;
+            text-decoration: none; font-weight: bold; color: black; border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="watermark">Destro Downloader</div>
+
+    <div id="auth-page">
+        <div class="auth-card glass">
+            <h2 id="auth-title" style="color:var(--neon-blue); font-family: 'Orbitron'; margin-bottom: 15px; font-size: 1.2rem;">LOGIN SISTEM</h2>
+            <input type="text" id="username" placeholder="Username">
+            <input type="password" id="password" placeholder="Password">
+            <button onclick="handleAuth()" class="btn-main" style="font-size: 0.8rem;">MASUK SEKARANG</button>
+            <p onclick="toggleAuthMode()" id="toggle-text" style="margin-top:20px; font-size:0.75rem; cursor:pointer; color:var(--neon-pink);">BELUM PUNYA AKUN? DAFTAR</p>
+        </div>
+    </div>
+
+    <div id="main-app">
+        <div class="sidebar" id="sidebar">
+            <h3 style="color:var(--neon-purple); font-family:'Orbitron'; text-align:center;">MENU</h3>
+            <ul class="sidebar-menu">
+                <li onclick="showFullProfile()">1. PROFIL DASHBOARD</li>
+                <li onclick="window.location.href='https://tiktok/mas_destro'">2. HUBUNGI CREATOR</li>
+                <li onclick="logout()">3. LOGOUT</li>
+                <li onclick="handleDeleteAccount()" style="color: #ff4444;">4. HAPUS AKUN</li>
+                <li onclick="showAdminPanel()" id="admin-menu-btn" style="display:none; color:yellow;">5. ADMIN PANEL</li>
+            </ul>
+            <button onclick="toggleSidebar()" style="margin-top:40px; background:none; border:1px solid white; color:white; padding:8px; width:100%; font-size: 0.7rem;">TUTUP MENU</button>
+        </div>
+
+        <nav>
+            <button onclick="toggleSidebar()" style="background:none; color:var(--neon-blue); font-size:1.5rem; cursor:pointer;">☰</button>
+            <h2 style="margin-left:15px; font-size:0.9rem; letter-spacing:2px; color:var(--neon-purple);">destro DOWNLOADER</h2>
+        </nav>
+
+        <div class="downloader-container">
+            <div id="dl-input-area">
+                <h2 style="margin-bottom:20px; font-family:'Orbitron'; font-size: 1.1rem;">MASUKKAN LINK TIKTOK</h2>
+                <input type="text" id="tkUrl" placeholder="Tempel URL disini...">
+                <button onclick="processVideo()" class="btn-main">START DOWNLOAD</button>
+            </div>
+
+            <div id="loader">
+                <div class="progress-container">
+                    <div class="progress-bar" id="p-bar"></div>
+                </div>
+                <p style="margin-top:10px; font-size:0.8rem; font-family:'Orbitron'; color:var(--neon-purple);">PROSES... <span id="p-percent">0%</span></p>
+            </div>
+
+            <div id="result" style="display:none; margin-top:20px;">
+                <img id="preview" src="" style="width:100%; max-width:250px; border:2px solid var(--neon-purple); border-radius:10px; margin-bottom:15px;">
+                <button onclick="forceDownload('mp4')" id="btn-mp4" class="btn-action" style="background:var(--neon-blue);">UNDUH VIDEO (MP4)</button>
+                <button onclick="forceDownload('mp3')" id="btn-mp3" class="btn-action" style="background:white;">UNDUH AUDIO (MP3)</button>
+                <button onclick="resetDl()" style="background:none; color:gray; text-decoration:underline; font-size:0.8rem; margin-top:15px; cursor:pointer;">UNDUH LAGI</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="profile-dashboard" class="overlay-card glass">
+        <h2 style="color:var(--neon-purple); font-family:'Orbitron'; font-size:1rem;">INFORMASI AKUN</h2>
+        <div style="text-align:left; margin-top:15px; font-size:0.9rem;">
+            <p>ID: <span id="p-id"></span></p>
+            <p>USER: <span id="p-user"></span></p>
+            <p>ROLE: <span id="p-role"></span></p>
+        </div>
+        <button onclick="closeOverlays()" style="margin-top:20px; background:red; color:white; padding:10px 20px; border-radius:5px;">TUTUP</button>
+    </div>
+
+    <div id="admin-dashboard" class="overlay-card glass">
+        <h2 style="color:yellow; font-family:'Orbitron'; font-size:1rem;">DATABASE PENGGUNA</h2>
+        <div style="overflow-x:auto;">
+            <table>
+                <thead>
+                    <tr><th>User</th><th>Role</th><th>IP Addr</th></tr>
+                </thead>
+                <tbody id="user-table-body"></tbody>
+            </table>
+        </div>
+        <button onclick="closeOverlays()" style="margin-top:20px; background:gray; color:white; padding:10px 20px; border-radius:5px;">TUTUP</button>
+    </div>
+
+    <script>
+        let isRegisterMode = false;
+        let currentUser = null;
+        let currentData = null;
+
+        function toggleAuthMode() {
+            isRegisterMode = !isRegisterMode;
+            document.getElementById('auth-title').innerText = isRegisterMode ? "DAFTAR AKUN" : "LOGIN SISTEM";
+            document.getElementById('toggle-text').innerText = isRegisterMode ? "SUDAH ADA AKUN? LOGIN" : "BELUM PUNYA AKUN? DAFTAR";
+        }
+
+        function handleAuth() {
+            const user = document.getElementById('username').value.trim();
+            const pass = document.getElementById('password').value.trim();
+            if(!user || !pass) return alert("Lengkapi data!");
+
+            let users = JSON.parse(localStorage.getItem('doyy_users')) || [];
+
+            if(isRegisterMode) {
+                if(user === "doyy008") return alert("Username ini dilindungi!");
+                if(users.find(u => u.username === user)) return alert("Username sudah terpakai!");
+                
+                const mockIP = `${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*255)}.1.1`;
+                users.push({username: user, password: pass, role: 'user', ip: mockIP, id: 'ID-'+Math.random().toString(36).substr(2, 5)});
+                localStorage.setItem('doyy_users', JSON.stringify(users));
+                alert("Berhasil Daftar!");
+                toggleAuthMode();
+            } else {
+                if(user === "doyy008" && pass === "12345") {
+                    currentUser = {username: "doyy008", role: "admin", id: "ADMIN-01", ip: "1.1.1.1"};
+                    loginSuccess();
+                    return;
+                }
+
+                const found = users.find(u => u.username === user && u.password === pass);
+                if(found) {
+                    currentUser = found;
+                    loginSuccess();
+                } else {
+                    alert("Akses Gagal!");
+                }
+            }
+        }
+
+        function loginSuccess() {
+            document.getElementById('auth-page').style.display = 'none';
+            
+            // --- BAGIAN INI SUDAH DIPERBAIKI (DARI FLEX JADI BLOCK) ---
+            document.getElementById('main-app').style.display = 'block'; 
+            
+            if(currentUser.role === 'admin') document.getElementById('admin-menu-btn').style.display = 'block';
+        }
+
+        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('active'); }
+        function closeOverlays() { 
+            document.getElementById('profile-dashboard').style.display = 'none';
+            document.getElementById('admin-dashboard').style.display = 'none';
+        }
+
+        function showFullProfile() {
+            document.getElementById('p-id').innerText = currentUser.id;
+            document.getElementById('p-user').innerText = currentUser.username;
+            document.getElementById('p-role').innerText = currentUser.role.toUpperCase();
+            document.getElementById('profile-dashboard').style.display = 'block';
+            toggleSidebar();
+        }
+
+        function showAdminPanel() {
+            const users = JSON.parse(localStorage.getItem('doyy_users')) || [];
+            const tbody = document.getElementById('user-table-body');
+            const allList = [{username: "penjol109", role: "admin", ip: "1.1.1.1"}, ...users];
+            tbody.innerHTML = allList.map(u => `<tr><td>${u.username}</td><td>${u.role}</td><td>${u.ip}</td></tr>`).join('');
+            document.getElementById('admin-dashboard').style.display = 'block';
+            toggleSidebar();
+        }
+
+        async function processVideo() {
+            const url = document.getElementById('tkUrl').value;
+            if(!url) return alert("Link diperlukan!");
+
+            document.getElementById('dl-input-area').style.display = 'none';
+            const loader = document.getElementById('loader');
+            const pBar = document.getElementById('p-bar');
+            const pText = document.getElementById('p-percent');
+            loader.style.display = 'block';
+
+            let progress = 0;
+            const anim = setInterval(() => {
+                progress += Math.random() * 15;
+                if(progress >= 100) {
+                    progress = 100;
+                    clearInterval(anim);
+                }
+                pBar.style.width = progress + "%";
+                pText.innerText = Math.floor(progress) + "%";
+            }, 100);
+
+            try {
+                const res = await fetch(`https://www.tikwm.com/api/?url=${encodeURIComponent(url)}`);
+                const json = await res.json();
+                
+                setTimeout(() => {
+                    if(json.code === 0) {
+                        currentData = json.data;
+                        document.getElementById('preview').src = currentData.cover;
+                        loader.style.display = 'none';
+                        document.getElementById('result').style.display = 'block';
+                    } else {
+                        alert("Gagal mengambil video.");
+                        resetDl();
+                    }
+                }, 1500);
+            } catch (e) {
+                alert("Kesalahan Jaringan!");
+                resetDl();
+            }
+        }
+
+        async function forceDownload(type) {
+            const url = type === 'mp4' ? currentData.play : currentData.music;
+            const btn = document.getElementById(type === 'mp4' ? 'btn-mp4' : 'btn-mp3');
+            const oldText = btn.innerText;
+            btn.innerText = "MENGUNDUH...";
+            
+            try {
+                const response = await fetch(url);
+                const blob = await response.blob();
+                const bUrl = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = bUrl;
+                a.download = `Doyy_${Date.now()}.${type}`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+            } catch (e) {
+                window.open(url, '_blank');
+            }
+            btn.innerText = oldText;
+        }
+
+        function resetDl() {
+            document.getElementById('dl-input-area').style.display = 'block';
+            document.getElementById('result').style.display = 'none';
+            document.getElementById('loader').style.display = 'none';
+            document.getElementById('p-bar').style.width = "0%";
+            document.getElementById('tkUrl').value = "";
+        }
+
+        function handleDeleteAccount() {
+            if(confirm("Hapus akun permanen?")) {
+                let users = JSON.parse(localStorage.getItem('doyy_users')) || [];
+                users = users.filter(u => u.username !== currentUser.username);
+                localStorage.setItem('doyy_users', JSON.stringify(users));
+                location.reload();
+            }
+        }
+
+        function logout() { location.reload(); }
+    </script>
+</body>
+</html>
